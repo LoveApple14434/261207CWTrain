@@ -134,10 +134,18 @@ static UINT8 pad_dash = 0;
 static UINT8 dot_cnt  = 0;
 static UINT8 dash_cnt = 0;
 
+/* 消抖后的“按下沿”标志, 只在本次 1ms 采样有效 */
+static UINT8 pad_dot_edge  = 0;
+static UINT8 pad_dash_edge = 0;
+
 static void paddles_sample(void)
 {
     UINT8 d = PAD_DOT  ? 0 : 1;
     UINT8 s = PAD_DASH ? 0 : 1;
+    UINT8 prev;
+
+    pad_dot_edge  = 0;
+    pad_dash_edge = 0;
 
     if (d == pad_dot)
     {
@@ -145,8 +153,11 @@ static void paddles_sample(void)
     }
     else if (++dot_cnt >= 3)
     {
+        prev    = pad_dot;
         pad_dot = d;
         dot_cnt = 0;
+        if (pad_dot && !prev)
+            pad_dot_edge = 1;
     }
 
     if (s == pad_dash)
@@ -155,8 +166,11 @@ static void paddles_sample(void)
     }
     else if (++dash_cnt >= 3)
     {
+        prev     = pad_dash;
         pad_dash = s;
         dash_cnt = 0;
+        if (pad_dash && !prev)
+            pad_dash_edge = 1;
     }
 }
 
@@ -187,9 +201,6 @@ static void keyer_start_element(UINT16 now, UINT8 dot_in, UINT8 dash_in)
     UINT8 req_dash = (dash_in || g_mem_dash) ? 1 : 0;
     UINT8 elem;
 
-    g_mem_dot  = 0;
-    g_mem_dash = 0;
-
     if (req_dot && req_dash)
     {
         elem = g_last_elem ? 0 : 1;     /* 双桨同时按下 -> 点/划交替 */
@@ -203,6 +214,12 @@ static void keyer_start_element(UINT16 now, UINT8 dot_in, UINT8 dash_in)
         elem = 1;
     }
 
+    /* 只消耗本次用到的记忆, 另一个保留 (mode B: 可先后补发点、划) */
+    if (elem == 0)
+        g_mem_dot  = 0;
+    else
+        g_mem_dash = 0;
+
     g_elem        = elem;
     g_last_elem   = elem;
     g_phase       = PH_ON;
@@ -215,6 +232,11 @@ static void keyer_tick(UINT16 now)
 {
     UINT8 dot_in  = pad_dot;
     UINT8 dash_in = pad_dash;
+
+    /* mode B 记忆: 元件/间隔期间出现的“按下沿”才记住; 长按靠电平续发,
+       这样松手后不会再补发一个元件 */
+    if (pad_dot_edge)  g_mem_dot  = 1;
+    if (pad_dash_edge) g_mem_dash = 1;
 
     if (g_phase == PH_IDLE)
     {
@@ -236,10 +258,6 @@ static void keyer_tick(UINT16 now)
         g_phase       = PH_GAP;
         g_phase_start = now;
         g_phase_dur   = UNIT_MS;
-
-        /* 模式 B: 元件持续期间按下的桨叶也记入记忆 */
-        if (dot_in)  g_mem_dot  = 1;
-        if (dash_in) g_mem_dash = 1;
     }
     else
     {
