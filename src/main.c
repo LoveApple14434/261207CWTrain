@@ -28,7 +28,7 @@
 
 /* Lakey 默认 CW 规则: 点 80ms / 划 240ms / 间隔 80ms, 即 15 wpm
  * 这里保持一致, 开箱即用; 改速度时请同步修改 Lakey 的 "滴"声长 */
-#define WPM             15          /* 自动键速度, 15 wpm => 单位 80ms       */
+#define WPM             18          /* 自动键速度, 15 wpm => 单位 80ms       */
 #define UNIT_MS         (UINT16)(1200 / WPM)
 
 /* HID 键码 (USB HID Usage ID, 键盘页 0x07) */
