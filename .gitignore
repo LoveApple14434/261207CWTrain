@@ -1,0 +1,12 @@
+# 编译输出
+/build/
+
+# Keil 中间文件
+*.obj
+*.lst
+*.m51
+*.hex
+*.lnp
+*.omf
+*.ABS
+*.abs
