@@ -49,6 +49,17 @@ Lakey 的 Manual（手键）模式读的是**键盘事件**：设置里“CW 键
 | D− | P3.7（UDM） |
 | GND | GND |
 
+### 硬件设计文件
+
+本仓库 `hardware/` 下是已经画好的板子（剑创 EDA 专业版）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `hardware/CW-Translator-Schematic.pdf` | 原理图（CH552G + 3.5 mm 座 + USB-A） |
+| `hardware/CW-Translator-PCB.pdf` | PCB 预览 |
+| `hardware/CW-Translator-Gerber.zip` | 发给 PCB 厂的生产文件 |
+| `hardware/CW-Translator.epro` | 剑创 EDA 工程源文件 |
+
 ### 裸片最小系统（必看）
 
 | 引脚 | 要求 |
@@ -69,6 +80,7 @@ Lakey 的 Manual（手键）模式读的是**键盘事件**：设置里“CW 键
 ├─ src/
 │  ├─ main.c             时钟、电键消抖、iambic B 自动键、主循环
 │  ├─ usb_hid.c/h        USB 设备 + HID 键盘（EP0 控制 + EP1 IN 报告）
+├─ hardware/             原理图 / PCB / Gerber / 剑创 EDA 工程
 ├─ .vscode/tasks.json    VS Code 任务（Ctrl+Shift+B 编译）
 ├─ README.md
 └─ build/                编译输出（已加入 .gitignore）
@@ -105,8 +117,8 @@ Lakey 的发报方式（源码 `LakeyMainWindow.cpp`）：
 
 1. 打开 Lakey，发送模式保持 **Manual**（默认）。
 2. `设置 → 发送 → CW键 = 13`（默认即 13）。
-3. `设置 → CW规则` 与固件速度一致：默认 `滴 80 ms / 哒 240 ms / 键击间隔 80 ms` = **15 wpm**
-   （固件 `WPM 15` 正好对应）。
+3. `设置 → CW规则` 与固件速度一致：固件默认 `WPM 18`，即 `滴 66 ms / 哒 198 ms / 键击间隔 66 ms`
+   （≈ 18 wpm）。
 4. 拿桨叶：点桨出点、划桨出划，双桨挤压时点划交替（iambic B，带记忆）。
 
 拍发时 Lakey 会同步发声、把点划翻译成字符，用 `工具 → 发报练习` 还能选报底文件做正确率统计。
@@ -115,7 +127,7 @@ Lakey 的发报方式（源码 `LakeyMainWindow.cpp`）：
 ## 自动键行为（iambic mode B）
 
 - **元件一定发完**：点 1 单元、划 3 单元，元件之间 1 单元间隔；按一下就松手也会把当前元件发完。
-  这是所有电子键的共同行为。15 wpm 时划长 240 ms，所以“刚按下就松手”会听到完整长音。
+  这是所有电子键的共同行为。当前 `WPM 18`（单元 66 ms）时划长 198 ms，“刚按下就松手”会听到完整长音。
 - **记忆只认“按下沿”**：元件或间隔期间按下另一支桨会被记住并随后发出；
   **长按后松手不会再多补发一个元件**。
 - 双桨同时按住时点/划交替（squeeze）；松手后当前元件发完即停。
@@ -137,7 +149,7 @@ Lakey 的发报方式（源码 `LakeyMainWindow.cpp`）：
 - 只有 Lakey 位于**前台**时按键才有效；切到别的程序时回车会打到那个程序上。
   担心误触可把 Lakey 的 CW 键改成 `F12`（`0x7B`）并同步改固件 `HID_KEY_ENTER`。
 - Windows 键盘**自动重复**：按住超过系统“重复延迟”（默认约 500 ms）会重复触发 `CwDown()`。
-  15 wpm 最长划 240 ms 不会触发；把速度调到 8 wpm 以下时请加大系统重复延迟。
+  18 wpm 时最长划 198 ms 不会触发；把速度降到约 7 wpm 以下时请加大系统重复延迟。
 - VID/PID 使用 `0x1209:0x0001`（pid.codes 测试号段），量产前请更换。
 
 ## 故障排查
@@ -155,7 +167,7 @@ Lakey 的发报方式（源码 `LakeyMainWindow.cpp`）：
 | 点/划颠倒 | 3.5 mm 的 Tip/Ring 对调 |
 | 只出一种或没反应 | 检查对应引脚（P1.1 / P3.3）与公共端是否真的对地闭合 |
 | 点划长度不对 | 固件 `WPM` 与 Lakey `CW规则` 不一致 |
-| 松手后仍响一会儿 | 当前元件发完属正常（最长 240 ms）；若多出**一个完整划** 请更新到 v0.2-keyer 之后的固件 |
+| 松手后仍响一会儿 | 当前元件发完属正常（最长 198 ms）；若多出**一个完整划** 请更新到 v0.2-keyer 之后的固件 |
 | 发声明显滞后 | Lakey/Windows 音频缓冲所致；可把播放设备设为 44100 Hz、避免蓝牙/HDMI 输出，或加硬件侧音 |
 
 ## 版本
@@ -164,3 +176,4 @@ Lakey 的发报方式（源码 `LakeyMainWindow.cpp`）：
 | --- | --- |
 | `v0.1-working` | 首次可用：能枚举、能拍发 |
 | `v0.2-keyer` | 自动键记忆改为边沿触发（mode B），修正松手后多补一个划 |
+| v0.2 之后 | `WPM` 调为 18；加入 `hardware/` 原理图、PCB、Gerber |
