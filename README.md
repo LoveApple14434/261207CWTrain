@@ -37,7 +37,7 @@ Lakey 的 Manual（手键）模式读的是**键盘事件**：设置里“CW 键
 | Sleeve（套） | GND | 公共端 |
 
 - 电键只是两个对地触点，CH552 端口配成“开漏 + 上拉”的输入，**不需要外接上拉**。
-- 不同厂家双桨的 Tip/Ring 可能是反的：如果点左右颠倒，把 Tip/Ring 两根线对调即可（不用改固件）。
+- 不同厂家双桨的 Tip/Ring 可能是反的：如果点左右颠倒，可以修改硬件上的连线，也可以修改固件定义。
 - 6.35 mm 电键插头可用 6.35→3.5 转接头。
 
 ### 输出：USB-A
@@ -58,18 +58,7 @@ Lakey 的 Manual（手键）模式读的是**键盘事件**：设置里“CW 键
 | `hardware/CW-Translator-Schematic.pdf` | 原理图（CH552G + 3.5 mm 座 + USB-A） |
 | `hardware/CW-Translator-PCB.pdf` | PCB 预览 |
 | `hardware/CW-Translator-Gerber.zip` | 发给 PCB 厂的生产文件 |
-| `hardware/CW-Translator.epro` | 剑创 EDA 工程源文件 |
-
-### 裸片最小系统（必看）
-
-| 引脚 | 要求 |
-| --- | --- |
-| V33 | **必须接 0.1 µF（建议并 1 µF）到 GND** —— 内部 3.3 V LDO 输出，USB 与内部振荡器都靠它 |
-| VCC | 就近 0.1 µF + 4.7 µF 去耦 |
-| RST | 内部上拉，建议 0.1 µF 到 GND（可选） |
-
-> 5 V 供电时 LDO 使能（默认）。若改用 3.3 V 给 VCC 供电，需把 V33 接到 3.3 V，
-> 并在固件里置 `GLOBAL_CFG` 的 `bLDO3V3_OFF`（本固件按 5 V 供电设计）。
+| `hardware/CW-Translator.epro` | 嘉立创 EDA 工程源文件 |
 
 ## 目录结构
 
@@ -80,7 +69,7 @@ Lakey 的 Manual（手键）模式读的是**键盘事件**：设置里“CW 键
 ├─ src/
 │  ├─ main.c             时钟、电键消抖、iambic B 自动键、主循环
 │  ├─ usb_hid.c/h        USB 设备 + HID 键盘（EP0 控制 + EP1 IN 报告）
-├─ hardware/             原理图 / PCB / Gerber / 剑创 EDA 工程
+├─ hardware/             硬件设计
 ├─ README.md
 └─ build/                编译输出（已加入 .gitignore）
 ```
@@ -101,9 +90,9 @@ make clean
 ## 烧录
 
 1. WCHISPTool：芯片系列 `CH55x`，型号 `CH552`，目标文件选 `build/ch552_test.hex`。
-2. CH552 的 BootLoader 只在**上电瞬间**留下载窗口：先点“下载”，再给板子上电 / 重插 USB。
+2. 将J1跳线短接到3.3V再插入USB，进入下载模式，使用WCHISPTool烧录程序。
 3. 下载完成后芯片复位，电脑会枚举出一个 HID 键盘（设备名 `Morse Paddle`，VID:PID = `0x1209:0x0001`）。
-4. 若 WCHISPTool 下载完仍停在 ISP 状态，拔插一次 USB 让固件运行。
+4. 若 WCHISPTool 下载完仍停在 ISP 状态，取消J1跳线并拔插一次 USB 让固件运行。
 
 ## 配合 Lakey 使用
 
