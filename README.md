@@ -81,7 +81,6 @@ Lakey 的 Manual（手键）模式读的是**键盘事件**：设置里“CW 键
 │  ├─ main.c             时钟、电键消抖、iambic B 自动键、主循环
 │  ├─ usb_hid.c/h        USB 设备 + HID 键盘（EP0 控制 + EP1 IN 报告）
 ├─ hardware/             原理图 / PCB / Gerber / 剑创 EDA 工程
-├─ .vscode/tasks.json    VS Code 任务（Ctrl+Shift+B 编译）
 ├─ README.md
 └─ build/                编译输出（已加入 .gitignore）
 ```
@@ -96,7 +95,7 @@ make clean
 ```
 
 - Keil 装在别处：`make C51_DIR="C:/Keil_v5/C51"`
-- VS Code 里直接 `Ctrl+Shift+B`（任务 `CH552: build`）
+- VS Code 里可直接 `Ctrl+Shift+B`（任务 `CH552: build`；`.vscode/` 属于本地配置，不入库）
 - 当前占用约 `code=1593, data=53, xdata=128`（xdata 是 EP0/EP1 两个 64 B 端点缓冲）
 
 ## 烧录
